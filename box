@@ -1,0 +1,90 @@
+#!/usr/bin/env php
+<?php
+/**
+ * BoxPHP Writer - 初始化脚本
+ *
+ * @package BoxPHP\Writer\Console\Commands
+ * @author BoxPHP Contributors
+ * @copyright Copyright 2026 BoxPHP By tvjojo, asterhuang, 黄波涛; 5viv.com
+ * @license Apache-2.0
+ */
+
+require __DIR__ . '/vendor/autoload.php';
+
+// 初始化 BoxPHP Application
+$app = new BoxPHP\App\Application\Application(__DIR__);
+$app->boot();
+
+// 创建必要的目录
+$directories = [
+    'storage/uploads',
+    'storage/avatars',
+    'storage/cache',
+    'storage/videos',
+    'logs',
+    'tmp'
+];
+
+foreach ($directories as $directory) {
+    if (!is_dir($directory)) {
+        mkdir($directory, 0755, true);
+        echo "✅ 创建目录: $directory\n";
+    }
+}
+
+// 生成环境文件
+if (!file_exists('.env')) {
+    $env = "# BoxPHP Writer 环境配置\n";
+    $env .= "APP_NAME=BoxPHP Writer\n";
+    $env .= "APP_ENV=development\n";
+    $env .= "APP_DEBUG=true\n";
+    $env .= "APP_URL=http://localhost:8080\n\n";
+    $env .= "# 数据库配置\n";
+    $env .= "DB_HOST=127.0.0.1\n";
+    $env .= "DB_PORT=3306\n";
+    $env .= "DB_DATABASE=boxphp_writer\n";
+    $env .= "DB_USERNAME=root\n";
+    $env .= "DB_PASSWORD=\n\n";
+    $env .= "# Redis配置\n";
+    $env .= "REDIS_HOST=127.0.0.1\n";
+    $env .= "REDIS_PORT=6379\n\n";
+    $env .= "# 上传配置\n";
+    $env .= "UPLOAD_MAX_SIZE=10485760\n";
+    $env .= "UPLOAD_ALLOWED_EXTENSIONS=jpg,jpeg,png,gif,webp,mp4,avi\n\n";
+    $env .= "# 安全配置\n";
+    $env .= "SESSION_SECRET=" . bin2hex(random_bytes(32)) . "\n";
+    $env .= "CSRF_SECRET=" . bin2hex(random_bytes(32)) . "\n\n";
+    $env .= "# 内容审核\n";
+    $env .= "ENABLE_CONTENT_FILTER=true\n";
+
+    file_put_contents('.env', $env);
+    echo "✅ 创建环境文件: .env\n";
+}
+
+// 创建基本配置文件
+$configFiles = [
+    'config/app.php' => "<?php\nreturn [\n    'name' => 'BoxPHP Writer',\n    'debug' => true,\n    'timezone' => 'Asia/Shanghai',\n    'locale' => 'zh-CN',\n    'url' => 'http://localhost:8080',\n    'language' => 'zh-CN',\n];\n",
+    'config/database.php' => "<?php\nreturn [\n    'driver' => 'mysql',\n    'host' => env('DB_HOST'),\n    'port' => env('DB_PORT'),\n    'database' => env('DB_DATABASE'),\n    'username' => env('DB_USERNAME'),\n    'password' => env('DB_PASSWORD'),\n    'charset' => 'utf8mb4',\n    'collation' => 'utf8mb4_unicode_ci',\n    'prefix' => '',\n    'pool_max_size' => 10,\n];\n",
+    'config/auth.php' => "<?php\nreturn [\n    'driver' => 'jwt',\n    'jwt_secret' => env('SESSION_SECRET'),\n    'jwt_ttl' => 86400,\n    'cookie' => [\n        'secure' => false,\n        'httponly' => true,\n        'samesite' => 'lax',\n    ],\n];\n",
+    'config/upload.php' => "<?php\nreturn [\n    'max_size' => env('UPLOAD_MAX_SIZE'),\n    'allowed_extensions' => explode(',', env('UPLOAD_ALLOWED_EXTENSIONS')),
+    'storage_path' => 'storage/uploads',\n    'avatar_path' => 'storage/avatars',\n    'video_path' => 'storage/videos',\n    'optimize_images' => true,\n    'watermark_enabled' => false,\n];\n",
+    'config/social.php' => "<?php\nreturn [\n    'enable_follow' => true,\n    'enable_comment' => true,\n    'enable_like' => true,\n    'enable_collect' => true,\n    'max_post_images' => 9,\n    'max_post_length' => 5000,\n    'min_post_length' => 1,\n    'content_filter' => env('ENABLE_CONTENT_FILTER', true),\n];\n",
+    'config/cache.php' => "<?php\nreturn [\n    'driver' => 'redis',\n    'default_ttl' => 3600,\n    'cache_prefix' => 'boxphp_writer:',\n    'enable_memcached' => false,\n];\n",
+];\n
+foreach ($configFiles as $file => $content) {
+    $dir = dirname($file);
+    if (!is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+
+    if (!file_exists($file)) {
+        file_put_contents($file, $content);
+        echo "✅ 创建配置文件: $file\n";
+    }
+}\n
+// 创建示例路由\n$routesDir = 'routes';\nif (!is_dir($routesDir)) {\n    mkdir($routesDir, 0755, true);\n}\n
+$routesContent = '<?php\n/** @var \\BoxPHP\\Server\\HttpServer \\$server */\n\\$server = \\$serverRef;\n\n\\$server->get(\'/\', function (\\$request) {\n    return HttpResponse::json([\n        "name" => "BoxPHP Writer",\n        "version" => "1.0.0",\n        "description" => "微写作与社交媒体平台",\n        "features" => ["posts", "images", "follow", "comment", "like", "collect"]\n    ]);\n});\n\n\\$server->get(\'/posts/{id}\', function (\\$request) {\n    \\$id = \\$request[\'params\'][\'id\'];\n    return HttpResponse::json([\'id\' => (int)\\$id, \'content\' => \'示例内容\']);\n});\n\n\\$server->post(\'/posts\', function (\\$request) {\n    \\$content = \\$request[\'body\'][\'content\'] ?? \'\';\n    \\$images = \\$request[\'body\'][\'images\'] ?? [];\n\n    return HttpResponse::json([\n        \'id\' => 1,\n        \'content\' => \\$content,\n        \'images\' => \\$images,\n        \'created_at\' => date(\'Y-m-d H:i:s\'),\n        \'user\' => [\'id\' => 1, \'name\' => \'示例用户\']\n    ], 201);\n});\n\n\\$server->get(\'/users/{id}/timeline\', function (\\$request) {\n    \\$userId = \\$request[\'params\'][\'id\'];\n    return HttpResponse::json([\n        \'user_id\' => (int)\\$userId,\n        \'posts\' => [],\n        \'page\' => 1,\n        \'has_more\' => false\n    ]);\n});\n\n\\$server->get(\'/users/{id}/follow\', function (\\$request) {\n    \\$userId = \\$request[\'params\'][\'id\'];\n    \\$followerId = \\$request[\'body\'][\'follower_id\'] ?? 0;\n\n    return HttpResponse::json([\n        \'followed\' => true,\n        \'follower_id\' => (int)\\$followerId,\n        \'followee_id\' => (int)\\$userId\n    ], 201);\n});\n';
+\nif (!file_exists('routes/web.php')) {\n    file_put_contents('routes/web.php', $routesContent);\n    echo "✅ 创建路由文件: routes/web.php\n";\n}\n\n// 创建数据库迁移文件\n$databaseDir = 'database/migrations';\nif (!is_dir($databaseDir)) {\n    mkdir($databaseDir, 0755, true);\n}\n\n$usersMigration = '<?php\nuse BoxPHP\\Database\\BaseMigration;\n\nclass CreateUsersTable extends BaseMigration {\n    public function up(): void {\n        \\$this->schema()->createTable(\'users\', function (\\$table) {\n            \\$table->id();\n            \\$table->string(\'username\')->unique();\n            \\$table->string(\'email\')->unique();\n            \\$table->string(\'password\');\n            \\$table->string(\'avatar\')->nullable();\n            \\$table->string(\'bio\')->nullable();\n            \\$table->string(\'status\')->default(\'active\');\n            \\$table->timestamp(\'last_login_at\')->nullable();\n            \\$table->timestamps();\n        });\n\n        \\$this->schema()->createTable(\'follows\', function (\\$table) {\n            \\$table->id();\n            \\$table->unsignedBigInteger(\'follower_id\');\n            \\$table->unsignedBigInteger(\'followee_id\');\n            \\$table->timestamps();\n\n            \\$table->foreign(\'follower_id\').references(\'id\').on(\'users\').onDelete(\'cascade\');\n            \\$table->foreign(\'followee_id\').references(\'id\').on(\'users\').onDelete(\'cascade\');\n\n            \\$table->unique([\'follower_id\', \'followee_id\']);\n        });\n    }\n\n    public function down(): void {\n        \\$this->schema()->dropIfExists(\'follows\');\n        \\$this->schema()->dropIfExists(\'users\');\n    }\n}\n';
+\n$postsMigration = '<?php\nuse BoxPHP\\Database\\BaseMigration;\n\nclass CreatePostsTable extends BaseMigration {\n    public function up(): void {\n        \\$this->schema()->createTable(\'posts\', function (\\$table) {\n            \\$table->id();\n            \\$table->unsignedBigInteger(\'user_id\');\n            \\$table->text(\'content\');\n            \\$table->enum(\'type\', [\'text\', \'image\', \'video\', \'mixed\']);\n            \\$table->integer(\'likes_count\')->default(0);\n            \\$table->integer(\'comments_count\')->default(0);\n            \\$table->integer(\'shares_count\')->default(0);\n            \\$table->timestamp(\'published_at\')->nullable();\n            \\$table->timestamp(\'deleted_at\')->nullable();\n            \\$table->timestamps();\n\n            \\$table->foreign(\'user_id\').references(\'id\').on(\'users\').onDelete(\'cascade\');\n        });\n\n        \\$this->schema()->createTable(\'comments\', function (\\$table) {\n            \\$table->id();\n            \\$table->unsignedBigInteger(\'post_id\');\n            \\$table->unsignedBigInteger(\'user_id\');\n            \\$table->text(\'content\');\n            \\$table->timestamps();\n\n            \\$table->foreign(\'post_id\').references(\'id\').on(\'posts\').onDelete(\'cascade\');\n            \\$table->foreign(\'user_id\').references(\'id\').on(\'users\').onDelete(\'cascade\');\n        });\n    }\n\n    public function down(): void {\n        \\$this->schema()->dropIfExists(\'comments\');\n        \\$this->schema()->dropIfExists(\'posts\');\n    }\n}\n';
+\nif (!file_exists('database/migrations/0001_01_01_000000_create_users_table.php')) {\n    file_put_contents('database/migrations/0001_01_01_000000_create_users_table.php', $usersMigration);\n    echo "✅ 创建用户表迁移文件\n";\n}
+\nif (!file_exists('database/migrations/0002_01_01_000000_create_posts_table.php')) {\n    file_put_contents('database/migrations/0002_01_01_000000_create_posts_table.php', $postsMigration);\n    echo "✅ 创建帖子表迁移文件\n";\n}\n\nif (file_exists('database/migrations/0002_01_01_000000_create_posts_table.php')) {\n    echo "✅ 数据库迁移文件已存在，跳过数据库创建。\n\";\n}\n\n    echo "✅ 创建数据库迁移文件\n\";\n\n    # 创建基本入口文件\n    $indexPhp = \"<?php\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse BoxPHP\\App\\Application\\Application;\n\n\\$app = new Application(__DIR__);\n\\$app->boot();\n\n// 设置基本配置\n\\$app->config->set('app.name', 'BoxPHP Writer');\n\\$app->config->set('app.debug', true);\n\\$app->config->set('app.environment', 'development');\n\n// 注册服务提供者\n\\$app->registerServiceProviders([\n    BoxPHP\\\\Writer\\\\Providers\\\\WriterServiceProvider::class,\n]);\n\n// 加载路由\n\\$app->loadRoutesFrom('routes/web.php');\n\n\\$app->run();\n\";\n\n    if (!file_exists('index.php')) {\n        file_put_contents('index.php', $indexPhp);\n        echo \"✅ 创建入口文件: index.php\n\";\n    }\n\n    echo \"\n🎉 BoxPHP Writer 初始化完成！\n\";\n    echo \"\n接下来步骤:\n\";\n    echo \"1. 运行: composer install\n\";\n    echo \"2. 启动服务: php index.php\n\";\n    echo \"3. 访问: http://localhost:2026\n\";\n    echo \"\n忘记密码: php box setup\n\";

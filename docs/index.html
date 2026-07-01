@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BoxPHP Writer - 微写作平台</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px; border-radius: 10px; margin-bottom: 30px; text-align: center; }
+        .card { background: white; border-radius: 10px; padding: 30px; margin: 20px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .feature-card { background: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 4px solid #667eea; }
+        .code-block { background: #f4f4f4; padding: 20px; border-radius: 5px; font-family: 'Courier New', monospace; margin: 10px 0; }
+        .stats { display: flex; justify-content: space-around; text-align: center; margin: 30px 0; }
+        .stat-item { padding: 20px; }
+        .stat-number { font-size: 2em; color: #667eea; font-weight: bold; }
+        ul { padding-left: 20px; }
+        li { margin: 8px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✍️ BoxPHP Writer</h1>
+            <p>基于BoxPHP框架的微写作与社交媒体平台</p>
+            <p><strong>微博-inspired</strong>的功能，富媒体支持，实时动态发布</p>
+        </header>
+
+        <div class="card">
+            <h2>🚀 系统概述</h2>
+            <p>BoxPHP Writer 是一款基于BoxPHP 2026(multi-package架构)构建的现代化微写作与社交媒体平台。通过集成BoxPHP用户中心、图像处理、数据管理和多租户支持，提供完整的微博式功能，包括状态发布、图片分享、多媒体内容和实时动态。</p>
+            </div>
+
+        <div class="card">
+            <h2>💡 主要功能</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>📝 内容发布</h3>
+                    <ul>
+                        <li>文字状态发布（支持Markdown格式）</li>
+                        <li>图片上传与管理（BoxPHP Images集成）</li>
+                        <li>视频与音频嵌入支持</li>
+                        <li>富文本编辑器，支持表情与标签</li>
+                    </ul>
+                </div>
+                <div class="feature-card">
+                    <h3>👥 社交互动</h3>
+                    <ul>
+                        <li>关注/粉丝系统</li>
+                        <li>实时动态推送</li>
+                        <li>评论与回复系统</li>
+                        <li>点赞与收藏功能</li>
+                    </ul>
+                </div>
+                <div class="feature-card">
+                    <h3>📊 多媒体支持</h3>
+                    <ul>
+                        <li>图片上传与水印处理</li>
+                        <li>视频封面提取</li>
+                        <li>自动链接预览</li>
+                        <li>内容安全审查</li>
+                    </ul>
+                </div>
+                <div class="feature-card">
+                    <h3>🛡️ 安全与隐私</h3>
+                    <ul>
+                        <li>内容审核系统</li>
+                        <li>隐私设置</li>
+                        <li>防垃圾推送</li>
+                        <li>安全会话管理</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🔧 技术架构</h2>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-number">7</div>
+                    <div>BoxPHP核心包</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">50K+</div>
+                    <div>QPS性能</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">100MB</div>
+                    <div>单进程内存</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">100%</div>
+                    <div>纯PHP + 扩展</div>
+                </div>
+            </div>
+            <h3>核心架构:</h3>
+            <pre class="code-block">BoxPHP核心框架
+├── 用户中心（Authentication + Authorization）
+├── 图像处理（Image Management）
+├── 数据库层（Database + Cache）
+├── 多租户支持（Tenant Isolation）
+├── 队列系统（Message Queue）
+├── BoxPHP Writer核心业务层
+│   ├── 内容模型与存储
+│   ├── 社交关系管理
+│   ├── 实时推送系统
+│   └── 安全与审核</pre>
+        </div>
+
+        <div class="card">
+            <h2>📱 开发路线图</h2>
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr style="background: #f8f9fa;">
+                    <th style="padding: 12px; border-bottom: 1px solid #ddd;">阶段</th>
+                    <th style="padding: 12px; border-bottom: 1px solid #ddd;">状态</th>
+                    <th style="padding: 12px; border-bottom: 1px solid #ddd;">主要功能</th>
+                </tr>
+                <tr>
+                    <td style="padding: 12px; border-bottom: 1px solid #ddd;">阶段1：基础版本（v1.0.0）</td>
+                    <td style="padding: 12px; border-bottom: 1px solid #ddd;"><span style="background: #28a745; color: white; padding: 3px 8px; border-radius: 3px;">已完成</span></td>
+                    <td style="padding: 12px; border-bottom: 1px solid #ddd;">核心微博功能，状态发布与图片分享</td>
+                </tr>
+                <tr>
+                    <td style="padding: 12px; border-bottom: 1px solid #ddd;">阶段2：扩展版本（v1.1.0）</td>
+                    <td style="padding: 12px; border-bottom: 1px solid #ddd;"><span style="background: #ffc107; color: black; padding: 3px 8px; border-radius: 3px;">开发中</span></td>
+                    <td style="padding: 12px; border-bottom: 1px solid #ddd;">视频支持、私信系统、互动功能</td>
+                </tr>
+                <tr>
+                    <td style="padding: 12px; border-bottom: 1px solid #ddd;">阶段3：高级版本（v2.0.0）</td>
+                    <td style="padding: 12px; border-bottom: 1px solid #ddd;"><span style="background: #6c757d; color: white; padding: 3px 8px; border-radius: 3px;">计划中</span></td>
+                    <td style="padding: 12px; border-bottom: 1px solid #ddd;">直播、商业化、AI助手</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>🎯 主要设计目标</h2>
+            <ul>
+                <li><strong>性能优化</strong>：支持高并发，实时推送，目标50,000+ QPS</li>
+                <li><strong>跨平台支持</strong>：Windows/Linux原生支持，Workerman服务器</li>
+                <li><strong>组件化设计</strong>：多Package架构，按需组合，易于扩展</li>
+                <li><strong>安全优先</strong>：内容审核、垃圾过滤、用户认证</li>
+                <li><strong>开发者友好</strong>：清晰API，完整文档，示例代码</li>
+                <li><strong>开源开放</strong>：Apache 2.0许可，社区贡献</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>📊 系统优势</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>🚀 高性能表现</h3>
+                    <ul>
+                        <li>Workerman驱动，低延迟</li>
+                        <li>事件驱动架构</li>
+                        <li>Redis缓存加速</li>
+                        <li>连接池管理</li>
+                    </ul>
+                </div>
+                <div class="feature-card">
+                    <h3>🔧 完善生态</h3>
+                    <ul>
+                        <li>BoxPHP 7大核心包</li>
+                        <li>用户中心认证体系</li>
+                        <li>图像处理支持</li>
+                        <li>消息队列系统</li>
+                    </ul>
+                </div>
+                <div class="feature-card">
+                    <h3>🛡️ 多租户架构</h3>
+                    <ul>
+                        <li>数据隔离安全</li>
+                        <li>独立配置</li>
+                        <li>按需扩展</li>
+                        <li>管理便捷</li>
+                    </ul>
+                </div>
+                <div class="feature-card">
+                    <h3>📱 移动端优化</h3>
+                    <ul>
+                        <li>响应式设计</li>
+                        <li>移动App API</li>
+                        <li>离线支持</li>
+                        <li>PWA应用</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>💰 商业化潜力</h2>
+            <p>BoxPHP Writer 不仅适合开源社区，还具备很高的商业化价值：</p>
+            <ul>
+                <li><strong>社交媒体平台</strong>：企业微博、内部社交、客户服务</li>
+                <li><strong>内容创作平台</strong>：博客、图文、短视频发布</li>
+                <li><strong>企业应用</strong>：内部知识分享、团队协作</li>
+                <li><strong>教育平台</li>
+                <li><strong>开源项目</strong>：社区交流、技术分享</li>
+            </ul>
+            <p>通过灵活的配置和扩展插件系统，可以满足从小型社区到大型社交媒体平台的需求。</p>
+        </div>
+
+        <div class="card">
+            <h2>🛠 使用入门</h2>
+            <h3>1. 安装</h3>
+            <pre class="code-block"># 从Git克隆
+c git clone https://github.com/boxphp/boxphp-writer.git
+
+# 或通过Composer创建项目
+c composer create-project boxphp/boxphp-writer myapp
+
+# 进入项目目录
+cd myapp
+
+# 安装依赖
+composer install
+
+# 初始化配置
+c php box setup
+
+# 启动服务器
+c ./box serve</pre>
+
+            <h3>2. 基本使用</h3>
+            <pre class="code-block"><?php
+// 发布状态
+$server->post('/posts', function ($request) {
+    $content = $request->input('content');
+    $images = $request->input('images', []);
+
+    $post = new Post();
+    $post->user_id = $request->user_id;
+    $post->content = $content;
+    $post->save();
+
+    // 上传图片
+    foreach ($images as $image) {
+        $result = $imagesService->upload($image, "post_{$post->id}");
+        $post->attachImage($result['stored_name']);
+    }
+
+    return HttpResponse::json(['id' => $post->id], 201);
+});
+
+// 获取动态
+$server->get('/timeline/{userId}', function ($request) {
+    $userId = $request->param('userId');
+    $page = $request->input('page', 1);
+
+    $timeline = Post::getTimeline($userId, $page);
+    return HttpResponse::json($timeline);
+});
+?></pre>
+        </div>
+    </div>
+</body>
+</html>

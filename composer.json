@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://composer.oss/repository">
+    <name>boxphp/boxphp-writer</name>
+    <description>BoxPHP Writer - Microblogging and Social Writing Platform with Rich Media Support</description>
+    <type>project</type>
+    <license>Apache-2.0</license>
+    <authors>
+        <person>
+            <name>BoxPHP Contributors</name>
+            <role>Developer</role>
+        </person>
+    </authors>
+    <require>
+        <php>>=8.1</php>
+        <boxphp/boxphp>"^1.0.3"
+        <boxphp/usercenter>"^1.0.3"
+        <boxphp/images>"^1.0.3"
+        <boxphp/database>"^1.0.3"
+        <boxphp/tenant>"^1.0.3"
+        <boxphp/queue>"^1.0.3"
+        <ext-gd>"*"
+        <ext-json>"*"
+        <ext-mbstring>"*"
+        <ext-intl>"*"
+    </require>
+    <autoload>
+        <psr-4>
+            <namespace>BoxPHP\Writer\</namespace>
+            <path>src</path>
+        </psr-4>
+    </autoload>
+    <autoload-dev>
+        <psr-4>
+            <namespace>BoxPHP\Writer\Tests\</namespace>
+            <path>tests</path>
+        </psr-4>
+    </autoload-dev>
+    <scripts>
+        <pre-auto-scripts>
+            <script>BoxPHP\Writer\Console\Commands\SetupCommand::execute</script>
+        </pre-auto-scripts>
+        <post-create-project-cmd>
+            <script>BoxPHP\Writer\Console\Commands\SetupCommand::execute</script>
+        </post-create-project-cmd>
+    </scripts>
+    <config>
+        <platform>
+            <php>8.1.0</php>
+        </platform>
+    </config>
+</project>
