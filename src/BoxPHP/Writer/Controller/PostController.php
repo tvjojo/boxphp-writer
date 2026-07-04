@@ -61,16 +61,25 @@ class PostController extends BaseController
      *
      * @param int $id 帖子ID
      * @param array $data 帖子数据
+     * @param int $userId 用户ID
      * @return array 更新结果
      */
-    public function updatePost(int $id, array $data): array
+    public function updatePost(int $id, array $data, int $userId): array
     {
         $post = $this->postService->findById($id);
         if (!$post) {
             return $this->response->json(['error' => '帖子不存在'], 404);
         }
 
-        return $this->response->json(['success' => true]);
+        if ($post['user_id'] !== $userId) {
+            return $this->response->json(['error' => '没有权限'], 403);
+        }
+
+        $result = $this->postService->updatePost($id, $data);
+        if ($result) {
+            return $this->response->json(['success' => true]);
+        }
+        return $this->response->json(['error' => '更新失败'], 400);
     }
 
     /**
@@ -92,6 +101,32 @@ class PostController extends BaseController
         }
 
         return $this->response->json(['success' => true]);
+    }
+
+    /**
+     * 转发帖子
+     *
+     * @param int $postId 帖子ID
+     * @param int $userId 用户ID
+     * @param string|null $comment 转发评论
+     * @return array 转发结果
+     */
+    public function sharePost(int $postId, int $userId, ?string $comment = null): array
+    {
+        $post = $this->postService->findById($postId);
+        if (!$post) {
+            return $this->response->json(['error' => '帖子不存在'], 404);
+        }
+
+        if ($this->postService->hasShared($postId, $userId)) {
+            return $this->response->json(['error' => '已经转发过了'], 400);
+        }
+
+        $newPostId = $this->postService->share($postId, $userId, $comment);
+        if ($newPostId) {
+            return $this->response->json(['id' => $newPostId], 201);
+        }
+        return $this->response->json(['error' => '转发失败'], 400);
     }
 
     /**

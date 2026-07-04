@@ -17,7 +17,7 @@ class BaseModel
     /**
      * @var \BoxPHP\Database\PdoConnection 数据库连接
      */
-    protected PdoConnection $db;
+    public PdoConnection $db;
 
     /**
      * BaseModel 构造函数
@@ -39,7 +39,8 @@ class BaseModel
         $columns = array_keys($data);
         $values = array_values($data);
 
-        $sql = "INSERT INTO {$table} (" . implode(', ', $columns) . ") VALUES (" . str_repeat('?, ', count($values)) . '?')";
+        $placeholders = implode(', ', array_fill(0, count($values), '?'));
+        $sql = "INSERT INTO {$table} (" . implode(', ', $columns) . ") VALUES (" . $placeholders . ")";
         $this->db->execute($sql, $values);
 
         return (int)$this->db->lastInsertId();

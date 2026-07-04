@@ -57,7 +57,7 @@ class FollowService extends BaseService
      */
     public function unfollow(int $followerId, int $followeeId): bool
     {
-        $result = $this->followModel->delete($followerId, $followeeId);
+        $result = $this->followModel->unfollow($followerId, $followeeId);
         if ($result) {
             $this->emitEvent('user.unfollow', ['follower_id' => $followerId, 'followee_id' => $followeeId]);
         }

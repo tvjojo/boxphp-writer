@@ -13,7 +13,7 @@ namespace BoxPHP\Writer\Services;
 use BoxPHP\Writer\Models\Post;
 use BoxPHP\Writer\Models\User;
 use BoxPHP\Writer\Models\Follow;
-use BoxPHP\Writer\Models\Comment;
+use BoxPHP\Writer\Models\Topic;
 
 class PostService extends BaseService
 {
@@ -33,9 +33,14 @@ class PostService extends BaseService
     protected Follow $followModel;
 
     /**
+     * @var \BoxPHP\Writer\Models\Topic|null 话题模型
+     */
+    protected ?Topic $topicModel = null;
+
+    /**
      * PostService 构造函数
      */
-    public function __construct(Post $postModel, User $userModel, Follow $followModel)
+    public function __construct(Post $postModel, User $userModel, Follow $followModel, ?Topic $topicModel = null)
     {
         parent::__construct(
             $postModel->db,
@@ -45,6 +50,7 @@ class PostService extends BaseService
         $this->postModel = $postModel;
         $this->userModel = $userModel;
         $this->followModel = $followModel;
+        $this->topicModel = $topicModel;
     }
 
     /**
@@ -56,9 +62,54 @@ class PostService extends BaseService
     public function create(array $data): int
     {
         $postId = $this->postModel->create($data);
+        if ($this->topicModel && !empty($data['content'])) {
+            $topicNames = Topic::extractTopics($data['content']);
+            foreach ($topicNames as $name) {
+                $topicId = $this->topicModel->findOrCreate($name);
+                $this->topicModel->attachToPost($postId, $topicId);
+            }
+        }
         $this->emitEvent('post.created', ['post_id' => $postId, 'data' => $data]);
         $this->clearPostCache($postId);
         return $postId;
+    }
+
+    /**
+     * 更新帖子
+     *
+     * @param int $id 帖子ID
+     * @param array $data 帖子数据
+     * @return bool 是否成功
+     */
+    public function updatePost(int $id, array $data): bool
+    {
+        $allowedFields = ['content', 'type', 'images'];
+        $updateData = array_intersect_key($data, array_flip($allowedFields));
+        if (empty($updateData)) {
+            return false;
+        }
+        $result = $this->postModel->updateById($id, $updateData);
+        if ($result && $this->topicModel && isset($data['content'])) {
+            $oldPost = $this->postModel->findById($id);
+            if ($oldPost && $oldPost['content'] !== $data['content']) {
+                $oldTopics = Topic::extractTopics($oldPost['content']);
+                foreach ($oldTopics as $name) {
+                    $topic = $this->topicModel->findByName($name);
+                    if ($topic) {
+                        $this->topicModel->detachFromPost($id, (int)$topic['id']);
+                    }
+                }
+                $newTopics = Topic::extractTopics($data['content']);
+                foreach ($newTopics as $name) {
+                    $topicId = $this->topicModel->findOrCreate($name);
+                    $this->topicModel->attachToPost($id, $topicId);
+                }
+            }
+        }
+        if ($result) {
+            $this->clearPostCache($id);
+        }
+        return $result;
     }
 
     /**
@@ -77,10 +128,56 @@ class PostService extends BaseService
 
         $post = $this->postModel->findById($id);
         if ($post) {
-            // 设置缓存
             $this->setPostCache($id, $post);
         }
         return $post;
+    }
+
+    /**
+     * 转发帖子
+     *
+     * @param int $postId 原始帖子ID
+     * @param int $userId 转发用户ID
+     * @param string|null $comment 转发评论
+     * @return int|false 新帖子ID或false
+     */
+    public function share(int $postId, int $userId, ?string $comment = null)
+    {
+        $original = $this->postModel->findById($postId);
+        if (!$original) {
+            return false;
+        }
+
+        $shareResult = $this->postModel->share($postId, $userId);
+        if (!$shareResult) {
+            return false;
+        }
+
+        $content = $comment ?: '转发动态';
+        $newPostId = $this->postModel->create([
+            'user_id' => $userId,
+            'content' => $content,
+            'type' => $original['type'],
+            'shared_post_id' => $postId,
+        ]);
+
+        $this->clearPostCache($postId);
+        $this->clearPostCache($newPostId);
+        $this->emitEvent('post.created', ['post_id' => $newPostId, 'data' => ['user_id' => $userId, 'content' => $content]]);
+
+        return $newPostId;
+    }
+
+    /**
+     * 检查用户是否已转发
+     *
+     * @param int $postId 帖子ID
+     * @param int $userId 用户ID
+     * @return bool
+     */
+    public function hasShared(int $postId, int $userId): bool
+    {
+        return $this->postModel->hasShared($postId, $userId);
     }
 
     /**
@@ -100,7 +197,7 @@ class PostService extends BaseService
 
         $posts = $this->postModel->getExplore($page, $limit);
         $this->redis->set($cacheKey, json_encode($posts));
-        $this->redis->expire($cacheKey, 300); // 5分钟
+        $this->redis->expire($cacheKey, 300);
         return $posts;
     }
 
@@ -122,7 +219,7 @@ class PostService extends BaseService
 
         $timeline = $this->postModel->getTimeline($userId, $page, $limit);
         $this->redis->set($cacheKey, json_encode($timeline));
-        $this->redis->expire($cacheKey, 300); // 5分钟
+        $this->redis->expire($cacheKey, 300);
         return $timeline;
     }
 
@@ -215,7 +312,7 @@ class PostService extends BaseService
      * @param int $limit 每页数量
      * @return string 缓存键
      */
-    private function getExploreCacheKey(int $page, int $limit): string
+    protected function getExploreCacheKey(int $page, int $limit): string
     {
         return "explore:{$page}:{$limit}";
     }
@@ -228,7 +325,7 @@ class PostService extends BaseService
      * @param int $limit 每页数量
      * @return string 缓存键
      */
-    private function getTimelineCacheKey(int $userId, int $page, int $limit): string
+    protected function getTimelineCacheKey(int $userId, int $page, int $limit): string
     {
         return "timeline:{$userId}:{$page}:{$limit}";
     }

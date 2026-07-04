@@ -1,49 +1,171 @@
 <?php
-/**
- * BoxPHP Writer - 功能测试
- *
- * @package BoxPHP\Writer\Tests\Functional
- * @author BoxPHP Contributors
- * @copyright Copyright 2026 BoxPHP By tvjojo, asterhuang, 黄波涛; 5viv.com
- * @license Apache-2.0
- */
 
 namespace BoxPHP\Writer\Tests\Functional;
 
-use PHPUnit\Framework\TestCase;
+use BoxPHP\Writer\Models\User;
+use BoxPHP\Writer\Models\Post;
+use BoxPHP\Writer\Models\Follow;
+use BoxPHP\Writer\Services\UserService;
+use BoxPHP\Writer\Tests\TestCase;
 
 class UserTest extends TestCase
 {
-    /**
-     * 测试创建用户
-     */
-    public function testCreateUser(): void
+    private User $userModel;
+    private Post $postModel;
+    private Follow $followModel;
+
+    protected function setUp(): void
     {
-        // TODO: 需要实际的BoxPHP测试框架
-        $this->markTestSkipped('需要BoxPHP测试框架');
+        parent::setUp();
+        $db = self::getConnection();
+        $this->userModel = new User($db);
+        $this->postModel = new Post($db);
+        $this->followModel = new Follow($db);
     }
 
-    /**
-     * 测试获取用户
-     */
-    public function testGetUser(): void
+    public function testFullUserLifecycle(): void
     {
-        $this->markTestSkipped('需要BoxPHP测试框架');
+        // Create
+        $username = 'lifecycle_' . uniqid();
+        $email = 'lifecycle_' . uniqid() . '@example.com';
+        $id = $this->userModel->create([
+            'username' => $username,
+            'email' => $email,
+            'password' => password_hash('pass', PASSWORD_DEFAULT),
+        ]);
+        $this->assertGreaterThan(0, $id);
+
+        // Read
+        $user = $this->userModel->findById($id);
+        $this->assertEquals($username, $user['username']);
+
+        // Update
+        $this->userModel->update($id, ['bio' => 'My bio']);
+        $user = $this->userModel->findById($id);
+        $this->assertEquals('My bio', $user['bio']);
+
+        // Delete
+        $this->userModel->delete($id);
+        $this->assertNull($this->userModel->findById($id));
     }
 
-    /**
-     * 测试更新用户
-     */
-    public function testUpdateUser(): void
+    public function testUserFollowWorkflow(): void
     {
-        $this->markTestSkipped('需要BoxPHP测试框架');
+        $alice = $this->createTestUser(['username' => 'alice_' . uniqid()]);
+        $bob = $this->createTestUser(['username' => 'bob_' . uniqid()]);
+
+        // Alice follows Bob
+        $this->assertTrue($this->followModel->create($alice['id'], $bob['id']));
+
+        // Check following status
+        $this->assertTrue($this->followModel->isFollowing($alice['id'], $bob['id']));
+
+        // Bob's followers should include Alice
+        $followers = $this->followModel->getFollowers($bob['id']);
+        $this->assertCount(1, $followers);
+        $this->assertEquals($alice['id'], $followers[0]['id']);
+
+        // Alice's following should include Bob
+        $following = $this->followModel->getFollowing($alice['id']);
+        $this->assertCount(1, $following);
+        $this->assertEquals($bob['id'], $following[0]['id']);
+
+        // Unfollow
+        $this->assertTrue($this->followModel->unfollow($alice['id'], $bob['id']));
+        $this->assertFalse($this->followModel->isFollowing($alice['id'], $bob['id']));
     }
 
-    /**
-     * 测试删除用户
-     */
-    public function testDeleteUser(): void
+    public function testUserTimeline(): void
     {
-        $this->markTestSkipped('需要BoxPHP测试框架');
+        $alice = $this->createTestUser(['username' => 'alice2_' . uniqid()]);
+        $bob = $this->createTestUser(['username' => 'bob2_' . uniqid()]);
+
+        // Alice follows Bob
+        $this->followModel->create($alice['id'], $bob['id']);
+
+        // Both post
+        $this->createTestPost($alice['id'], ['content' => 'Hello from Alice']);
+        $this->createTestPost($bob['id'], ['content' => 'Hello from Bob']);
+
+        // Alice's timeline should include both
+        $timeline = $this->userModel->getTimeline($alice['id']);
+        $this->assertCount(2, $timeline);
+    }
+
+    public function testUserSearch(): void
+    {
+        $this->createTestUser(['username' => 'searchuser_' . uniqid(), 'bio' => 'PHP Developer']);
+        $results = $this->postModel->search('PHP', 'users');
+        $this->assertCount(1, $results['users']);
+    }
+
+    public function testDuplicateUsernamePrevention(): void
+    {
+        $username = 'dup_' . uniqid();
+        $this->createTestUser(['username' => $username]);
+
+        $this->expectException(\PDOException::class);
+        $this->userModel->create([
+            'username' => $username,
+            'email' => 'other_' . uniqid() . '@example.com',
+            'password' => password_hash('pass', PASSWORD_DEFAULT),
+        ]);
+    }
+
+    public function testPasswordUpdateViaModel(): void
+    {
+        $user = $this->createTestUser(['password' => password_hash('oldpass', PASSWORD_DEFAULT)]);
+
+        $hash = password_hash('newpass', PASSWORD_DEFAULT);
+        $this->assertTrue($this->userModel->updatePassword($user['id'], $hash));
+
+        $updated = $this->userModel->findById($user['id']);
+        $this->assertTrue(password_verify('newpass', $updated['password']));
+    }
+
+    public function testPasswordUpdateViaService(): void
+    {
+        $service = new UserService($this->userModel);
+        $user = $this->createTestUser(['password' => password_hash('oldpass', PASSWORD_DEFAULT)]);
+
+        $this->assertTrue($service->updatePassword($user['id'], 'oldpass', 'newpass'));
+
+        $updated = $this->userModel->findById($user['id']);
+        $this->assertTrue(password_verify('newpass', $updated['password']));
+    }
+
+    public function testPasswordUpdateWithWrongOldPassword(): void
+    {
+        $service = new UserService($this->userModel);
+        $user = $this->createTestUser(['password' => password_hash('oldpass', PASSWORD_DEFAULT)]);
+
+        $this->assertFalse($service->updatePassword($user['id'], 'wrongpass', 'newpass'));
+    }
+
+    public function testPasswordReset(): void
+    {
+        $service = new UserService($this->userModel);
+        $user = $this->createTestUser(['password' => password_hash('oldpass', PASSWORD_DEFAULT)]);
+
+        $this->assertTrue($service->resetPassword($user['id'], 'resetpass'));
+
+        $updated = $this->userModel->findById($user['id']);
+        $this->assertTrue(password_verify('resetpass', $updated['password']));
+    }
+
+    public function testAuthenticate(): void
+    {
+        $service = new UserService($this->userModel);
+        $username = 'auth_' . uniqid();
+        $this->createTestUser([
+            'username' => $username,
+            'password' => password_hash('secret', PASSWORD_DEFAULT),
+        ]);
+
+        $result = $service->authenticate($username, 'secret');
+        $this->assertNotNull($result);
+        $this->assertEquals($username, $result['username']);
+
+        $this->assertNull($service->authenticate($username, 'wrongpass'));
     }
 }

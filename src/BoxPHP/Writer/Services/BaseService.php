@@ -39,12 +39,12 @@ class BaseService
      */
     public function __construct(
         \BoxPHP\Database\PdoConnection $db,
-        RedisConnection $redis,
-        EventDispatcher $events
+        ?RedisConnection $redis = null,
+        ?EventDispatcher $events = null
     ) {
         $this->db = $db;
-        $this->redis = $redis;
-        $this->events = $events;
+        $this->redis = $redis ?? new RedisConnection();
+        $this->events = $events ?? new EventDispatcher();
     }
 
     /**

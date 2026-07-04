@@ -82,6 +82,6 @@ class CommentService extends BaseService
      */
     public function delete(int $id, int $userId): bool
     {
-        return $this->commentModel->delete($id, $userId);
+        return $this->commentModel->deleteById($id, $userId);
     }
 }

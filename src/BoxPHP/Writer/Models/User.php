@@ -147,4 +147,19 @@ class User extends BaseModel
         ";
         return $this->db->fetchAll($sql, [$userId, $userId, $userId, $offset, $limit]);
     }
+
+    /**
+     * 更新密码
+     *
+     * @param int $id 用户ID
+     * @param string $newPasswordHash 新密码哈希
+     * @return bool 是否成功
+     */
+    public function updatePassword(int $id, string $newPasswordHash): bool
+    {
+        return $this->db->execute(
+            "UPDATE users SET password = ?, updated_at = NOW() WHERE id = ?",
+            [$newPasswordHash, $id]
+        );
+    }
 }

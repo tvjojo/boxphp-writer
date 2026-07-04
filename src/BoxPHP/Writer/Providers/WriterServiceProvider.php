@@ -15,12 +15,16 @@ use BoxPHP\Writer\Services\UserService;
 use BoxPHP\Writer\Services\FollowService;
 use BoxPHP\Writer\Services\CommentService;
 use BoxPHP\Writer\Services\UploadService;
+use BoxPHP\Writer\Services\NotificationService;
+use BoxPHP\Writer\Services\TopicService;
+use BoxPHP\Writer\Services\CollectionService;
 use BoxPHP\Writer\Controller\PostController;
 use BoxPHP\Writer\Controller\UserController;
 use BoxPHP\Writer\Controller\FollowController;
 use BoxPHP\Writer\Controller\CommentController;
 use BoxPHP\Writer\Middleware\AuthMiddleware;
 use BoxPHP\Writer\Middleware\ContentFilterMiddleware;
+use BoxPHP\Writer\Events\EventHandler;
 use BoxPHP\Writer\Events\EventListener;
 use BoxPHP\Events\EventDispatcher;
 use BoxPHP\Logger\LoggerInterface;
@@ -48,19 +52,10 @@ class WriterServiceProvider
      */
     public function register(): void
     {
-        // 注册基础服务
         $this->registerBaseServices();
-
-        // 注册业务服务
         $this->registerBusinessServices();
-
-        // 注册控制器
         $this->registerControllers();
-
-        // 注册中间件
         $this->registerMiddleware();
-
-        // 注册事件监听器
         $this->registerEventListeners();
     }
 
@@ -71,10 +66,6 @@ class WriterServiceProvider
      */
     protected function registerBaseServices(): void
     {
-        // 已经由BoxPHP核心框架提供
-        // $this->container->bind('request', function () {
-        //     return new \BoxPHP\Http\Message\HttpRequest();
-        // });
     }
 
     /**
@@ -88,7 +79,8 @@ class WriterServiceProvider
             return new PostService(
                 $container->get('BoxPHP\\Writer\\Models\\Post'),
                 $container->get('BoxPHP\\Writer\\Models\\User'),
-                $container->get('BoxPHP\\Writer\\Models\\Follow')
+                $container->get('BoxPHP\\Writer\\Models\\Follow'),
+                $container->get('BoxPHP\\Writer\\Models\\Topic')
             );
         });
 
@@ -106,6 +98,21 @@ class WriterServiceProvider
 
         $this->container->singleton(UploadService::class, function ($container) {
             return new UploadService($container->get('BoxPHP\\Images\\ImageService'));
+        });
+
+        $this->container->singleton(NotificationService::class, function ($container) {
+            return new NotificationService($container->get('BoxPHP\\Writer\\Models\\Notification'));
+        });
+
+        $this->container->singleton(TopicService::class, function ($container) {
+            return new TopicService(
+                $container->get('BoxPHP\\Writer\\Models\\Topic'),
+                $container->get('BoxPHP\\Writer\\Models\\Post')
+            );
+        });
+
+        $this->container->singleton(CollectionService::class, function ($container) {
+            return new CollectionService($container->get('BoxPHP\\Writer\\Models\\Collection'));
         });
     }
 
@@ -132,7 +139,6 @@ class WriterServiceProvider
             return new CommentController($container->get(CommentService::class));
         });
 
-        // 注册Writer主控制器
         $this->container->singleton(Writer::class, function ($container) {
             return new Writer(
                 $container->get(PostService::class),
@@ -152,14 +158,6 @@ class WriterServiceProvider
      */
     protected function registerMiddleware(): void
     {
-        // 中间件应该由BoxPHP框架注册
-        // $this->container->bind('middleware.auth', function ($container) {
-        //     return new AuthMiddleware($container->get('BoxPHP\\Writer\\Responses\\JsonResponse'));
-        // });
-
-        // $this->container->bind('middleware.content_filter', function ($container) {
-        //     return new ContentFilterMiddleware($container->get('BoxPHP\\Writer\\Responses\\JsonResponse'));
-        // });
     }
 
     /**

@@ -1,41 +1,83 @@
 <?php
-/**
- * BoxPHP Writer - 单元测试
- *
- * @package BoxPHP\Writer\Tests\Unit
- * @author BoxPHP Contributors
- * @copyright Copyright 2026 BoxPHP By tvjojo, asterhuang, 黄波涛; 5viv.com
- * @license Apache-2.0
- */
 
 namespace BoxPHP\Writer\Tests\Unit;
 
-use PHPUnit\Framework\TestCase;
+use BoxPHP\Redis\RedisConnection;
+use BoxPHP\Event\EventDispatcher;
+use BoxPHP\Writer\Models\Post;
+use BoxPHP\Writer\Models\User;
+use BoxPHP\Writer\Models\Follow;
+use BoxPHP\Writer\Services\PostService;
+use BoxPHP\Writer\Tests\TestCase;
 
 class PostServiceTest extends TestCase
 {
-    /**
-     * 测试帖子创建
-     */
+    private PostService $postService;
+    private array $testUser;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $db = self::getConnection();
+        $redis = new RedisConnection();
+        $events = new EventDispatcher();
+
+        $postModel = new Post($db);
+        $userModel = new User($db);
+        $followModel = new Follow($db);
+
+        $this->postService = $this->getMockBuilder(PostService::class)
+            ->setConstructorArgs([$postModel, $userModel, $followModel])
+            ->onlyMethods(['emitEvent'])
+            ->getMock();
+
+        $this->testUser = $this->createTestUser();
+    }
+
     public function testCreatePost(): void
     {
-        // 需要实际的服务测试框架
-        $this->markTestSkipped('需要BoxPHP测试框架和Service测试环境');
+        $id = $this->postService->create([
+            'user_id' => $this->testUser['id'],
+            'content' => 'Test post from service',
+        ]);
+        $this->assertIsInt($id);
+        $this->assertGreaterThan(0, $id);
     }
 
-    /**
-     * 测试帖子查找
-     */
-    public function testFindById(): void
+    public function testFindPostById(): void
     {
-        $this->markTestSkipped('需要BoxPHP测试框架和Service测试环境');
+        $postData = $this->createTestPost($this->testUser['id']);
+        $post = $this->postService->findById($postData['id']);
+        $this->assertNotNull($post);
+        $this->assertEquals($postData['content'], $post['content']);
     }
 
-    /**
-     * 测试帖子搜索
-     */
+    public function testLikeAndUnlike(): void
+    {
+        $postData = $this->createTestPost($this->testUser['id']);
+
+        $result = $this->postService->like($postData['id'], $this->testUser['id']);
+        $this->assertTrue($result);
+
+        $result = $this->postService->unlike($postData['id'], $this->testUser['id']);
+        $this->assertTrue($result);
+    }
+
+    public function testCollectAndUncollect(): void
+    {
+        $postData = $this->createTestPost($this->testUser['id']);
+
+        $result = $this->postService->collect($postData['id'], $this->testUser['id']);
+        $this->assertTrue($result);
+
+        $result = $this->postService->uncollect($postData['id'], $this->testUser['id']);
+        $this->assertTrue($result);
+    }
+
     public function testSearch(): void
     {
-        $this->markTestSkipped('需要BoxPHP测试框架和Service测试环境');
+        $this->createTestPost($this->testUser['id'], ['content' => 'Unique search keyword']);
+        $results = $this->postService->search('Unique search keyword');
+        $this->assertCount(1, $results['posts']);
     }
 }
