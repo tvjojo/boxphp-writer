@@ -99,7 +99,7 @@ class ModelTest extends TestCase
         $post = $this->postModel->findById($postData['id']);
         $this->assertNotNull($post);
         $this->assertEquals($postData['content'], $post['content']);
-        $this->assertEquals($userData['username'], $post['username']);
+        $this->assertEquals($userData['id'], $post['user_id']);
     }
 
     public function testLikePost(): void

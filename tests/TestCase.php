@@ -3,6 +3,7 @@
 namespace BoxPHP\Writer\Tests;
 
 use BoxPHP\Database\PdoConnection;
+use BoxPHP\Support\Environment;
 use PHPUnit\Framework\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -20,12 +21,24 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (getenv('BOXPHP_TEST_MYSQL') !== '1') {
+            self::markTestSkipped('Set BOXPHP_TEST_MYSQL=1 to opt in to database tests.');
+        }
+
+        Environment::load(dirname(__DIR__));
+        $database = getenv('DB_DATABASE');
+        if (!is_string($database) || preg_match('/(?:^|[_-])test(?:$|[_-])/i', $database) !== 1) {
+            self::markTestSkipped('Database tests require a dedicated test database name.');
+        }
+
         $this->beginTransaction();
     }
 
     protected function tearDown(): void
     {
-        $this->rollback();
+        if (self::$connection !== null) {
+            $this->rollback();
+        }
         parent::tearDown();
     }
 

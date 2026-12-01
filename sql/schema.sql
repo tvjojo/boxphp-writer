@@ -63,13 +63,16 @@ CREATE TABLE IF NOT EXISTS comments (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     post_id INT UNSIGNED NOT NULL,
     user_id INT UNSIGNED NOT NULL,
+    parent_id INT UNSIGNED DEFAULT NULL COMMENT '顶层评论为空，回复指向根评论',
     content TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_post_id (post_id),
     INDEX idx_user_id (user_id),
+    INDEX idx_parent_id (parent_id),
     FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- 帖子点赞表
@@ -127,6 +130,19 @@ CREATE TABLE IF NOT EXISTS notifications (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- 帖子提及表
+CREATE TABLE IF NOT EXISTS post_mentions (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    post_id INT UNSIGNED NOT NULL,
+    mentioned_user_id INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_post_mentioned_user (post_id, mentioned_user_id),
+    INDEX idx_post_id (post_id),
+    INDEX idx_mentioned_user_id (mentioned_user_id),
+    FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+    FOREIGN KEY (mentioned_user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- 话题表
 CREATE TABLE IF NOT EXISTS topics (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -167,6 +183,20 @@ CREATE TABLE IF NOT EXISTS topic_follows (
     INDEX idx_topic_id (topic_id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 文件记录表
+CREATE TABLE IF NOT EXISTS file_records (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    filename VARCHAR(255) NOT NULL,
+    original_name VARCHAR(255) NOT NULL,
+    filepath VARCHAR(500) NOT NULL,
+    filesize INT UNSIGNED DEFAULT 0,
+    mime_type VARCHAR(100) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user_id (user_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- 专辑/合集表

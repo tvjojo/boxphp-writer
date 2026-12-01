@@ -32,26 +32,17 @@ class Post extends BaseModel
 
     public function findById(int $id): ?array
     {
-        $sql = "SELECT p.*, u.username, u.avatar
-                FROM posts p
-                JOIN users u ON p.user_id = u.id
-                WHERE p.id = ? AND p.deleted_at IS NULL";
-        $result = $this->db->fetch($sql, [$id]);
-        if ($result && isset($result['images'])) {
-            $result['images'] = json_decode($result['images'], true);
-        }
-        return $result ?: null;
+        $sql = "SELECT * FROM posts WHERE id = ? AND deleted_at IS NULL";
+        return $this->db->fetch($sql, [$id]) ?: null;
     }
 
     public function getTimeline(int $userId, int $page = 1, int $limit = 20): array
     {
         $offset = ($page - 1) * $limit;
-        $sql = "SELECT p.*, u.username, u.avatar
-                FROM posts p
-                JOIN users u ON p.user_id = u.id
-                WHERE (p.user_id IN (SELECT followee_id FROM follows WHERE follower_id = ?) OR p.user_id = ?)
-                AND p.deleted_at IS NULL
-                ORDER BY p.created_at DESC
+        $sql = "SELECT * FROM posts
+                WHERE (user_id IN (SELECT followee_id FROM follows WHERE follower_id = ?) OR user_id = ?)
+                AND deleted_at IS NULL
+                ORDER BY created_at DESC
                 LIMIT ?, ?";
         return $this->db->fetchAll($sql, [$userId, $userId, $offset, $limit]);
     }
@@ -59,13 +50,11 @@ class Post extends BaseModel
     public function getExplore(int $page = 1, int $limit = 20): array
     {
         $offset = ($page - 1) * $limit;
-        $sql = "SELECT p.*, u.username, u.avatar,
-                       (p.likes_count * 2 + p.comments_count * 3 + p.shares_count * 4) / 
-                       (TIMESTAMPDIFF(HOUR, p.created_at, NOW()) + 2) as score
-                FROM posts p
-                JOIN users u ON p.user_id = u.id
-                WHERE p.deleted_at IS NULL
-                ORDER BY score DESC, p.created_at DESC
+        $sql = "SELECT *, (likes_count * 2 + comments_count * 3 + shares_count * 4) / 
+                       (TIMESTAMPDIFF(HOUR, created_at, NOW()) + 2) as score
+                FROM posts
+                WHERE deleted_at IS NULL
+                ORDER BY score DESC, created_at DESC
                 LIMIT ?, ?";
         return $this->db->fetchAll($sql, [$offset, $limit]);
     }
@@ -75,21 +64,13 @@ class Post extends BaseModel
         $offset = ($page - 1) * $limit;
         $results = ['posts' => [], 'users' => []];
 
-        if ($type === 'all' || $type === 'posts') {
-            $sql = "SELECT p.*, u.username, u.avatar
-                    FROM posts p
-                    JOIN users u ON p.user_id = u.id
-                    WHERE p.content LIKE ? AND p.deleted_at IS NULL
-                    ORDER BY p.created_at DESC
+        if ($keyword !== '' && ($type === 'all' || $type === 'posts')) {
+            $sql = "SELECT * FROM posts
+                    WHERE content LIKE ? ESCAPE '\\\\' AND deleted_at IS NULL
+                    ORDER BY created_at DESC, id DESC
                     LIMIT ?, ?";
-            $results['posts'] = $this->db->fetchAll($sql, ["%{$keyword}%", $offset, $limit]);
-        }
-
-        if ($type === 'all' || $type === 'users') {
-            $sql = "SELECT id, username, avatar, bio FROM users
-                    WHERE username LIKE ? OR bio LIKE ?
-                    LIMIT ?, ?";
-            $results['users'] = $this->db->fetchAll($sql, ["%{$keyword}%", "%{$keyword}%", $offset, $limit]);
+            $escaped = addcslashes($keyword, '%_\\\\');
+            $results['posts'] = $this->db->fetchAll($sql, ["%{$escaped}%", $offset, $limit]);
         }
 
         return $results;
@@ -185,6 +166,31 @@ class Post extends BaseModel
             [$postId]
         );
         return true;
+    }
+
+    public function repost(int $postId, int $userId, string $content): ?int
+    {
+        $connection = $this->db->getPdo();
+        $connection->beginTransaction();
+        try {
+            if (!$this->share($postId, $userId)) {
+                $connection->rollBack();
+                return null;
+            }
+            $postId = $this->create([
+                'user_id' => $userId,
+                'content' => $content,
+                'type' => 'text',
+                'shared_post_id' => $postId,
+            ]);
+            $connection->commit();
+            return $postId;
+        } catch (\Throwable $e) {
+            if ($connection->inTransaction()) {
+                $connection->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function hasShared(int $postId, int $userId): bool

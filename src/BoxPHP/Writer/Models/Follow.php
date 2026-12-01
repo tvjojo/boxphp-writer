@@ -54,4 +54,40 @@ class Follow extends BaseModel
                 ORDER BY f.created_at DESC";
         return $this->db->fetchAll($sql, [$userId]);
     }
+
+    public function getFollowersPaginated(int $userId, int $page = 1, int $limit = 20): array
+    {
+        $offset = ($page - 1) * $limit;
+        $sql = "SELECT follower_id, created_at FROM follows
+                WHERE followee_id = ?
+                ORDER BY created_at DESC, id DESC
+                LIMIT ?, ?";
+        return $this->db->fetchAll($sql, [$userId, $offset, $limit]);
+    }
+
+    public function getFollowingPaginated(int $userId, int $page = 1, int $limit = 20): array
+    {
+        $offset = ($page - 1) * $limit;
+        $sql = "SELECT followee_id, created_at FROM follows
+                WHERE follower_id = ?
+                ORDER BY created_at DESC, id DESC
+                LIMIT ?, ?";
+        return $this->db->fetchAll($sql, [$userId, $offset, $limit]);
+    }
+
+    public function countFollowers(int $userId): int
+    {
+        return (int)($this->db->fetch(
+            "SELECT COUNT(*) as cnt FROM follows WHERE followee_id = ?",
+            [$userId]
+        )['cnt'] ?? 0);
+    }
+
+    public function countFollowing(int $userId): int
+    {
+        return (int)($this->db->fetch(
+            "SELECT COUNT(*) as cnt FROM follows WHERE follower_id = ?",
+            [$userId]
+        )['cnt'] ?? 0);
+    }
 }

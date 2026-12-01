@@ -124,7 +124,7 @@ class SetupCommand
         $configFiles = [
             'app.php' => "<?php\nreturn [\n    'name' => 'BoxPHP Writer',\n    'debug' => true,\n    'timezone' => 'Asia/Shanghai',\n    'locale' => 'zh-CN',\n    'url' => 'http://localhost:8080',\n    'language' => 'zh-CN',\n];\n",
             'database.php' => "<?php\nreturn [\n    'driver' => 'mysql',\n    'host' => env('DB_HOST'),\n    'port' => env('DB_PORT'),\n    'database' => env('DB_DATABASE'),\n    'username' => env('DB_USERNAME'),\n    'password' => env('DB_PASSWORD'),\n    'charset' => 'utf8mb4',\n    'collation' => 'utf8mb4_unicode_ci',\n    'prefix' => '',\n    'pool_max_size' => 10,\n];\n",
-            'auth.php' => "<?php\nreturn [\n    'driver' => 'jwt',\n    'jwt_secret' => env('SESSION_SECRET'),\n    'jwt_ttl' => 86400,\n    'cookie' => [\n        'secure' => false,\n        'httponly' => true,\n        'samesite' => 'lax',\n    ],\n];\n",
+            'auth.php' => "<?php\nreturn [\n    'driver' => 'jwt',\n    'jwt_secret' => env('JWT_SECRET'),\n    'jwt_ttl' => 3600,\n    'cookie' => [\n        'secure' => false,\n        'httponly' => true,\n        'samesite' => 'lax',\n    ],\n];\n",
             'upload.php' => "<?php\nreturn [\n    'max_size' => env('UPLOAD_MAX_SIZE'),\n    'allowed_extensions' => explode(',', env('UPLOAD_ALLOWED_EXTENSIONS')),\n    'storage_path' => 'storage/uploads',\n    'avatar_path' => 'storage/avatars',\n    'video_path' => 'storage/videos',\n    'optimize_images' => true,\n    'watermark_enabled' => false,\n];\n",
             'social.php' => "<?php\nreturn [\n    'enable_follow' => true,\n    'enable_comment' => true,\n    'enable_like' => true,\n    'enable_collect' => true,\n    'max_post_images' => 9,\n    'max_post_length' => 5000,\n    'min_post_length' => 1,\n    'content_filter' => env('ENABLE_CONTENT_FILTER', true),\n];\n",
             'cache.php' => "<?php\nreturn [\n    'driver' => 'redis',\n    'default_ttl' => 3600,\n    'cache_prefix' => 'boxphp_writer:',\n    'enable_memcached' => false,\n];\n",
@@ -151,11 +151,17 @@ class SetupCommand
                "APP_ENV=development\n" .
                "APP_DEBUG=true\n" .
                "APP_URL=http://localhost:8080\n\n" .
-               "# 数据库配置\n" .
+               "# UserCenter 数据库配置\n" .
+               "USER_CENTER_DB_HOST=127.0.0.1\n" .
+               "USER_CENTER_DB_PORT=3306\n" .
+               "USER_CENTER_DB_DATABASE=boxphp_usercenter\n" .
+               "USER_CENTER_DB_USERNAME=\n" .
+               "USER_CENTER_DB_PASSWORD=\n\n" .
+               "# Writer 数据库配置\n" .
                "DB_HOST=127.0.0.1\n" .
                "DB_PORT=3306\n" .
                "DB_DATABASE=boxphp_writer\n" .
-               "DB_USERNAME=root\n" .
+               "DB_USERNAME=\n" .
                "DB_PASSWORD=\n\n" .
                "# Redis配置\n" .
                "REDIS_HOST=127.0.0.1\n" .
@@ -165,7 +171,12 @@ class SetupCommand
                "UPLOAD_ALLOWED_EXTENSIONS=jpg,jpeg,png,gif,webp,mp4,avi\n\n" .
                "# 安全配置\n" .
                "SESSION_SECRET=" . bin2hex(random_bytes(32)) . "\n" .
-               "CSRF_SECRET=" . bin2hex(random_bytes(32)) . "\n\n" .
+               "CSRF_SECRET=" . bin2hex(random_bytes(32)) . "\n" .
+               "JWT_SECRET=" . bin2hex(random_bytes(32)) . "\n" .
+               "JWT_ISSUER=boxphp-usercenter\n" .
+               "JWT_AUDIENCE=usercenter-clients\n" .
+               "INTERNAL_API_TOKEN=" . bin2hex(random_bytes(32)) . "\n" .
+               "JWT_TTL=3600\n\n" .
                "# 内容审核\n" .
                "ENABLE_CONTENT_FILTER=true\n";
     }

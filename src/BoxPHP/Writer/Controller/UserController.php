@@ -10,6 +10,7 @@
 
 namespace BoxPHP\Writer\Controller;
 
+use BoxPHP\Writer\DTO\PublicUser;
 use BoxPHP\Writer\Services\UserService;
 
 class UserController extends BaseController
@@ -38,7 +39,7 @@ class UserController extends BaseController
     {
         $user = $this->userService->findById($id);
         if ($user) {
-            return $this->response->json($user);
+            return $this->response->json(PublicUser::fromRecord($user));
         } else {
             return $this->response->json(['error' => '用户不存在'], 404);
         }

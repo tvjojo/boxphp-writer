@@ -73,14 +73,23 @@ class PdoConnection
         return \PDO::PARAM_STR;
     }
 
-    public static function fromEnv(): self
+    public static function fromEnv(string $prefix = 'DB'): self
     {
-        $host = getenv('DB_HOST') ?: '127.0.0.1';
-        $port = getenv('DB_PORT') ?: '3306';
-        $dbname = getenv('DB_DATABASE') ?: 'boxphp_writer';
-        $user = getenv('DB_USERNAME') ?: 'root';
-        $pass = getenv('DB_PASSWORD') ?: 'root';
-        $dsn = "mysql:host={$host};port={$port};dbname={$dbname};charset=utf8mb4";
-        return new self($dsn, $user, $pass);
+        if (preg_match('/^[A-Z][A-Z0-9_]*$/D', $prefix) !== 1) {
+            throw new \InvalidArgumentException('Invalid database environment prefix');
+        }
+
+        $host = getenv($prefix . '_HOST') ?: '127.0.0.1';
+        $port = getenv($prefix . '_PORT') ?: '3306';
+        $database = \BoxPHP\Support\Environment::required($prefix . '_DATABASE');
+        $username = \BoxPHP\Support\Environment::required($prefix . '_USERNAME');
+        $password = \BoxPHP\Support\Environment::present($prefix . '_PASSWORD');
+
+        if (filter_var($port, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]) === false) {
+            throw new \InvalidArgumentException('Invalid database port');
+        }
+
+        $dsn = "mysql:host={$host};port={$port};dbname={$database};charset=utf8mb4";
+        return new self($dsn, $username, $password);
     }
 }

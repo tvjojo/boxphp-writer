@@ -14,12 +14,7 @@ class Notification extends BaseModel
     public function getByUserId(int $userId, int $page = 1, int $limit = 20): array
     {
         $offset = ($page - 1) * $limit;
-        $sql = "SELECT n.*, u.username as from_username, u.avatar as from_avatar
-                FROM notifications n
-                LEFT JOIN users u ON n.from_user_id = u.id
-                WHERE n.user_id = ?
-                ORDER BY n.created_at DESC
-                LIMIT ?, ?";
+        $sql = "SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT ?, ?";
         return $this->db->fetchAll($sql, [$userId, $offset, $limit]);
     }
 
